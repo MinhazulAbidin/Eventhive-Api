@@ -1,6 +1,7 @@
 import { AppError } from "../../errors/app-errors";
 import type { ICreateEvent, IUpdateEvent } from "./event.interface"
 import { eventRepo } from "./event.repository";
+import { pool } from "../../config/db";
 
 const createEventIntoDb = async (payload: ICreateEvent, organizerId: number) => {
     const result = await eventRepo.createEvent(payload, organizerId);
@@ -35,34 +36,77 @@ const checkEventOwner = async (id: number, organizerId: number) => {
 }
 
 
-const updateEventIntoDb = async (payload: IUpdateEvent, id: number, organizerId: number,) => {
+const updateEventIntoDb = async (
+    payload: IUpdateEvent,
+    id: number,
+    organizerId: number
+) => {
+    await checkEventOwner(id, organizerId);
 
-    await checkEventOwner(id, organizerId)
+    const client = await pool.connect();
 
-    let availableSeats: number | undefined;
+    try {
+        await client.query("BEGIN");
 
-    if (payload.total_seats !== undefined) {
-        const sold = await eventRepo.getConfirmedTicketsCount(id)
+        let availableSeats: number | undefined;
 
-        if (payload.total_seats < sold) {
-            throw new AppError("Total seats cannot be less than sold tickets", 400)
+        if (payload.total_seats !== undefined) {
+            const sold = await eventRepo.getConfirmedTicketsCount(
+                id,
+                client
+            );
+
+            if (payload.total_seats < sold) {
+                throw new AppError("Total seats cannot be less than sold tickets", 400);
+            }
+
+            availableSeats = payload.total_seats - sold;
         }
-        availableSeats = payload.total_seats - sold
+
+        const result = await eventRepo.updateEvent(
+            payload,
+            id,
+            availableSeats,
+            client
+        );
+
+        await client.query("COMMIT");
+
+        return result;
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+
+    } finally {
+        client.release();
     }
-    const result = await eventRepo.updateEvent(payload, id, availableSeats)
-    return result
-}
+};
 
 const deleteEvent = async (id: number, organizerId: number) => {
-    await checkEventOwner(id, organizerId)
-    const isConfirm = await eventRepo.getConfirmBookingCount(id)
+    await checkEventOwner(id, organizerId);
 
-    if (isConfirm > 0) {
-        throw new AppError("Cannot delete event with confirmed bookings", 400);
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+        const confirmedBookings = await eventRepo.getConfirmBookingCount(id,client);
+
+        if (confirmedBookings > 0) {
+            throw new AppError( "Cannot delete event with confirmed bookings",400);
+        }
+
+        const result = await eventRepo.deleteEvent(id, client);
+
+        await client.query("COMMIT");
+        return result;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
     }
-
-    const result = await eventRepo.deleteEvent(id);
-}
+};
 
 export const eventService = {
     createEventIntoDb, getAllEventsFromDb, getEventById, checkEventOwner, updateEventIntoDb, deleteEvent
