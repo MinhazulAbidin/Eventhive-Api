@@ -39,7 +39,17 @@ const updateEventIntoDb = async (payload: IUpdateEvent, id: number, organizerId:
 
     await checkEventOwner(id, organizerId)
 
-    const result = await eventRepo.updateEvent(payload, id)
+    let availableSeats: number | undefined;
+
+    if (payload.total_seats !== undefined) {
+        const sold = await eventRepo.getConfirmedTicketsCount(id)
+
+        if (payload.total_seats < sold) {
+            throw new AppError("Total seats cannot be less than sold tickets", 400)
+        }
+        availableSeats = payload.total_seats - sold
+    }
+    const result = await eventRepo.updateEvent(payload, id, availableSeats)
     return result
 }
 

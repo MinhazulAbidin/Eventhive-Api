@@ -52,24 +52,32 @@ const getEventOwner = async (id: number) => {
 }
 
 
-const updateEvent = async (payload: IUpdateEvent, id: number) => {
-    const { title, description, category, location, date, total_seats, price } = payload
-    const result = await pool.query(`UPDATE events 
+const updateEvent = async (
+    payload: IUpdateEvent,
+    id: number,
+    availableSeats?: number
+) => {
+    const { title, description, category, location, date, total_seats, price } = payload;
+
+    const result = await pool.query(
+        `UPDATE events 
         SET 
-            title=COALESCE($1,title), 
-            description=COALESCE($2,description), 
-            category=COALESCE($3,category),
-            location=COALESCE($4,location), 
-            date=COALESCE($5,date),
-            total_seats=COALESCE($6,total_seats), 
-            price=COALESCE($7,price),
+            title = COALESCE($1, title), 
+            description = COALESCE($2, description), 
+            category = COALESCE($3, category),
+            location = COALESCE($4, location), 
+            date = COALESCE($5, date),
+            total_seats = COALESCE($6, total_seats), 
+            price = COALESCE($7, price),
+            available_seats = COALESCE($8, available_seats),
             updated_at = CURRENT_TIMESTAMP
-            WHERE id=$8 RETURNING *
-          `,
-        [title ?? null, description ?? null, category ?? null, location ?? null, date ?? null, total_seats ?? null, price ?? null, id]
-    )
-    return result.rows[0]
-}
+        WHERE id = $9
+        RETURNING *`,
+        [title ?? null, description ?? null, category ?? null, location ?? null, date ?? null, total_seats ?? null, price ?? null, availableSeats ?? null, id]
+    );
+
+    return result.rows[0];
+};
 
 
 const getConfirmBookingCount = async (eventId: number) => {
@@ -86,6 +94,16 @@ const deleteEvent = async (id: number) => {
     return result
 }
 
+const getConfirmedTicketsCount = async (eventId: number) => {
+
+    const result = await pool.query(`
+        SELECT COALESCE(SUM(tickets_booked),0)::INT AS sold FROM bookings WHERE event_id=$1 AND status= 'confirmed'
+        `, [eventId])
+
+    return result.rows[0].sold;
+}
+
+
 export const eventRepo = {
-    createEvent, getAllEvent, getSingleEvent, getEventOwner, updateEvent, getConfirmBookingCount, deleteEvent
+    createEvent, getAllEvent, getSingleEvent, getEventOwner, updateEvent, getConfirmBookingCount, deleteEvent, getConfirmedTicketsCount
 }
