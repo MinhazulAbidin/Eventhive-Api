@@ -251,19 +251,11 @@ Relationships are maintained using PostgreSQL foreign keys and constraints.
 
 ## Deployment
 
-**Live API:** Add your deployed API URL here.
-
-**Database:** PostgreSQL (Neon / Supabase / other hosted PostgreSQL provider).
+**Live API:** 
 
 ## Author
 
 **Minhazul Abidin**
 
-Full Stack Developer | AI Engineer
-
 - GitHub: [MinhazulAbidin](https://github.com/MinhazulAbidin)
 - Project Repository: [EventHive API](https://github.com/MinhazulAbidin/Eventhive-Api)
-
----
-
-*Built as part of the Apollo Level-2 Web Development Assignment.*
