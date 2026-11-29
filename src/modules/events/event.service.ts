@@ -71,6 +71,9 @@ const updateEventIntoDb = async (
     let availableSeats: number | undefined;
 
     if (payload.total_seats !== undefined) {
+      if (!Number.isInteger(payload.total_seats) || payload.total_seats <= 0) {
+        throw new AppError("Total seats must be a positive integer", 400);
+      }
       const sold = await eventRepo.getConfirmedTicketsCount(id, client);
 
       if (payload.total_seats < sold) {
