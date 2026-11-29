@@ -1,16 +1,18 @@
-import app from "./app"
-import config from "./config"
-import { initDB } from "./config/db"
+import app from "./app";
+import config from "./config";
+import { initDB } from "./config/db";
 
-const main = () => {
-    app.listen(config.port, () => {
-        try {
-            initDB()
-            console.log(`Server is running on ${config.port}`)
-        } catch (error) {
-            console.error("Failed to connect server", error);
-        }
-    })
-}
+const main = async () => {
+  try {
+    await initDB();
 
-main()
+    app.listen(config.port, "0.0.0.0", () => {
+      console.log(`Server is running on port ${config.port}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+};
+
+main();
