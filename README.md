@@ -300,7 +300,7 @@ Relationships are maintained using PostgreSQL foreign keys and constraints.
 
 ## Deployment
 
-**Live API:** Add your deployed API URL here.
+**Live API:** https://eventhive-api-n162.onrender.com
 
 **Database:** PostgreSQL(Neon).
 
