@@ -11,7 +11,7 @@ EventHive allows users to discover events, book tickets, manage their bookings, 
 - Password hashing using bcrypt.
 - JWT-based authentication.
 - Role-based access control (`attendee` and `organizer`).
-- Secure HTTP-only cookie support.
+- HTTP-only cookie support.
 
 ### Event Management
 - Create events as an organizer.
@@ -20,7 +20,7 @@ EventHive allows users to discover events, book tickets, manage their bookings, 
 - Update events owned by the authenticated organizer.
 - Delete events with booking restrictions.
 - Automatic available-seat management.
-- Prevent reducing total seats below the number of confirmed tickets.
+- Prevent reducing total seats below confirmed ticket quantities.
 
 ### Booking Management
 - Book tickets for available events.
@@ -41,7 +41,7 @@ EventHive allows users to discover events, book tickets, manage their bookings, 
 | Express.js | Backend framework |
 | TypeScript | Type safety |
 | PostgreSQL | Relational database |
-| `pg` | PostgreSQL client |
+| pg | PostgreSQL client |
 | JWT | Authentication |
 | bcrypt | Password hashing |
 | cookie-parser | Cookie handling |
@@ -50,26 +50,75 @@ EventHive allows users to discover events, book tickets, manage their bookings, 
 ## Project Structure
 
 ```text
-src/
-├── config/
-│   └── db.ts
-├── errors/
-│   └── app-errors.ts
-├── middlewares/
-│   ├── auth.middleware.ts
-│   └── global-error-handler.ts
-├── modules/
-│   ├── auth/
-│   ├── event/
-│   └── booking/
-├── routes/
-├── utils/
-│   ├── api-response.ts
-│   └── ...
-└── app.ts
+Eventhive-Api/
+│
+├── src/
+│   ├── config/
+│   │   ├── db.ts
+│   │   └── index.ts
+│   │
+│   ├── errors/
+│   │   └── app-errors.ts
+│   │
+│   ├── middlewares/
+│   │   ├── auth.middleware.ts
+│   │   ├── global-error.ts
+│   │   └── not-found.middleware.ts
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.interface.ts
+│   │   │   ├── auth.repository.ts
+│   │   │   ├── auth.route.ts
+│   │   │   └── auth.service.ts
+│   │   │
+│   │   ├── bookings/
+│   │   │   ├── booking.controller.ts
+│   │   │   ├── booking.interface.ts
+│   │   │   ├── booking.repository.ts
+│   │   │   ├── booking.route.ts
+│   │   │   └── booking.service.ts
+│   │   │
+│   │   └── events/
+│   │       ├── event.controller.ts
+│   │       ├── event.interface.ts
+│   │       ├── event.repository.ts
+│   │       ├── event.route.ts
+│   │       └── event.service.ts
+│   │
+│   ├── types/
+│   │   └── express.d.ts
+│   │
+│   ├── utils/
+│   │   ├── api-response.ts
+│   │   ├── jwt-helper.ts
+│   │   └── passwordHelper.ts
+│   │
+│   ├── app.ts
+│   └── server.ts
+│
+├── .env
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── README.md
 ```
 
-The application follows a modular architecture with separate routes, controllers, services, and repositories.
+### Architecture
+
+The project follows a modular architecture with separation of responsibilities:
+
+- **Routes:** Define API endpoints and attach middleware.
+- **Controllers:** Handle HTTP requests and responses.
+- **Services:** Implement application business logic and validations.
+- **Repositories:** Handle PostgreSQL database queries.
+- **Interfaces:** Define TypeScript data types.
+- **Middlewares:** Handle authentication, authorization, and errors.
+- **Config:** Manage database and application configuration.
+- **Utils:** Provide reusable helper functions.
 
 ## Getting Started
 
@@ -113,7 +162,7 @@ The application uses PostgreSQL with parameterized SQL queries.
 
 ### 6. Run the Application
 
-Use the development script configured in `package.json`.
+Run the development script configured in `package.json`.
 
 ```bash
 npm run dev
@@ -198,7 +247,7 @@ Create booking request:
 
 ## Response Format
 
-Successful responses follow this structure:
+Successful responses:
 
 ```json
 {
@@ -214,7 +263,7 @@ Successful responses follow this structure:
 }
 ```
 
-Error responses follow this structure:
+Error responses:
 
 ```json
 {
@@ -235,7 +284,7 @@ Error responses follow this structure:
 - Tickets cannot be booked for past events.
 - Bookings cannot exceed available seats.
 - Event deletion is restricted while confirmed bookings exist.
-- Cancelled bookings restore the corresponding available seats.
+- Cancelled bookings restore available seats.
 - Bookings cannot be cancelled after the event has started.
 - Existing booking prices remain unchanged when event prices are updated.
 
@@ -253,17 +302,10 @@ Relationships are maintained using PostgreSQL foreign keys and constraints.
 
 **Live API:** Add your deployed API URL here.
 
-**Database:** PostgreSQL (Neon / Supabase / other hosted PostgreSQL provider).
+**Database:** PostgreSQL(Neon).
 
 ## Author
 
 **Minhazul Abidin**
 
-Full Stack Developer | AI Engineer
-
 - GitHub: [MinhazulAbidin](https://github.com/MinhazulAbidin)
-- Project Repository: [EventHive API](https://github.com/MinhazulAbidin/Eventhive-Api)
-
----
-
-*Built as part of the Apollo Level-2 Web Development Assignment.*
