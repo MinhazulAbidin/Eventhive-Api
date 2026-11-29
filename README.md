@@ -302,7 +302,7 @@ Relationships are maintained using PostgreSQL foreign keys and constraints.
 
 **Live API:** Add your deployed API URL here.
 
-**Database:** PostgreSQL (Neon / Supabase / other hosted PostgreSQL provider).
+**Database:** PostgreSQL(Neon).
 
 ## Author
 
