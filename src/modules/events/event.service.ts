@@ -69,7 +69,12 @@ const updateEventIntoDb = async (
     await client.query("BEGIN");
 
     let availableSeats: number | undefined;
-
+    
+    if (payload.price !== undefined) {
+      if (!Number.isFinite(payload.price) || payload.price < 0) {
+        throw new AppError("Price cannot be negative", 400);
+      }
+    }
     if (payload.total_seats !== undefined) {
       if (!Number.isInteger(payload.total_seats) || payload.total_seats <= 0) {
         throw new AppError("Total seats must be a positive integer", 400);

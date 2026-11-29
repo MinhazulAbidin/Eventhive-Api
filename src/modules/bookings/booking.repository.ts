@@ -43,7 +43,7 @@ const getOneUserBookings = async (attendeeId: number) => {
             'id',e.id,
             'title', e.title,
             'date', e.date,
-            'location', e.location
+            'location', e.location  
         ) AS event,
             b.tickets_booked,
             b.total_price,
@@ -69,7 +69,7 @@ const getBookingForCancel = async (
         FROM bookings AS b
         INNER JOIN events AS e
             ON b.event_id = e.id
-        WHERE b.id = $1`,
+        WHERE b.id = $1 FOR UPDATE OF b`,
         [bookingId]
     );
 
