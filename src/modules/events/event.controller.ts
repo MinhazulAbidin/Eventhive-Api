@@ -14,7 +14,7 @@ const createEvent: RequestHandler = async (req, res, next) => {
         return apiResponse(res, {
             success: true,
             statusCode: 201,
-            message: "New event create successfully",
+            message: "Event created successfully",
             data: result
         })
 
@@ -32,7 +32,7 @@ const getAllEvent: RequestHandler = async (req, res, next) => {
         apiResponse(res, {
             success: true,
             statusCode: 200,
-            message: "All events fetch successfully!!",
+            message: "Events retrieved successfully",
             data: result
         })
     } catch (error) {
@@ -70,7 +70,7 @@ const updateEvent: RequestHandler = async (req, res, next) => {
         apiResponse(res, {
             success: true,
             statusCode: 200,
-            message: "Event update successfully",
+            message: "Event updated successfully",
             data: result
         })
     } catch (error) {

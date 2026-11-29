@@ -1,113 +1,136 @@
 import { AppError } from "../../errors/app-errors";
-import type { ICreateEvent, IUpdateEvent } from "./event.interface"
+import type { ICreateEvent, IUpdateEvent } from "./event.interface";
 import { eventRepo } from "./event.repository";
 import { pool } from "../../config/db";
 
-const createEventIntoDb = async (payload: ICreateEvent, organizerId: number) => {
-    const result = await eventRepo.createEvent(payload, organizerId);
-    return result;
-}
+const createEventIntoDb = async (
+  payload: ICreateEvent,
+  organizerId: number,
+) => {
+  const result = await eventRepo.createEvent(payload, organizerId);
+  return result;
+};
 
 const getAllEventsFromDb = async (search: string) => {
-    const result = await eventRepo.getAllEvent(search)
-    return result
-}
+  const result = await eventRepo.getAllEvent(search);
+  return result;
+};
 
 const getEventById = async (id: number) => {
-    const result = await eventRepo.getSingleEvent(id);
+  const result = await eventRepo.getSingleEvent(id);
 
-    if (!result) {
-        throw new AppError("Event not found", 404);
-    }
+  if (!result) {
+    throw new AppError("Event not found", 404);
+  }
 
-    return result;
+  return result;
 };
 
 const checkEventOwner = async (id: number, organizerId: number) => {
-    const event = await eventRepo.getEventOwner(id)
-    if (!event) {
-        throw new AppError("Event not found", 404)
-    }
+  const event = await eventRepo.getEventOwner(id);
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
 
-    if (event.organizer_id !== organizerId) {
-        throw new AppError("You are not the owner of this event", 403);
-    }
-    return event;
-}
-
+  if (event.organizer_id !== organizerId) {
+    throw new AppError("You are not the owner of this event", 403);
+  }
+  return event;
+};
 
 const updateEventIntoDb = async (
-    payload: IUpdateEvent,
-    id: number,
-    organizerId: number
+  payload: IUpdateEvent,
+  id: number,
+  organizerId: number,
 ) => {
-    await checkEventOwner(id, organizerId);
+  const fields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
 
-    const client = await pool.connect();
+  const isValidField = fields.some(
+    (field) => payload[field as keyof IUpdateEvent] !== undefined,
+  );
 
-    try {
-        await client.query("BEGIN");
+  if (!isValidField) {
+    throw new AppError("At least one field is required to update event", 400);
+  }
 
-        let availableSeats: number | undefined;
+  await checkEventOwner(id, organizerId);
 
-        if (payload.total_seats !== undefined) {
-            const sold = await eventRepo.getConfirmedTicketsCount(
-                id,
-                client
-            );
+  const client = await pool.connect();
 
-            if (payload.total_seats < sold) {
-                throw new AppError("Total seats cannot be less than sold tickets", 400);
-            }
+  try {
+    await client.query("BEGIN");
 
-            availableSeats = payload.total_seats - sold;
-        }
+    let availableSeats: number | undefined;
 
-        const result = await eventRepo.updateEvent(
-            payload,
-            id,
-            availableSeats,
-            client
-        );
+    if (payload.total_seats !== undefined) {
+      const sold = await eventRepo.getConfirmedTicketsCount(id, client);
 
-        await client.query("COMMIT");
+      if (payload.total_seats < sold) {
+        throw new AppError("Total seats cannot be less than sold tickets", 400);
+      }
 
-        return result;
-
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-
-    } finally {
-        client.release();
+      availableSeats = payload.total_seats - sold;
     }
+
+    const result = await eventRepo.updateEvent(
+      payload,
+      id,
+      availableSeats,
+      client,
+    );
+
+    await client.query("COMMIT");
+
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 const deleteEvent = async (id: number, organizerId: number) => {
-    await checkEventOwner(id, organizerId);
+  await checkEventOwner(id, organizerId);
 
-    const client = await pool.connect();
+  const client = await pool.connect();
 
-    try {
-        await client.query("BEGIN");
-        const confirmedBookings = await eventRepo.getConfirmBookingCount(id,client);
+  try {
+    await client.query("BEGIN");
+    const confirmedBookings = await eventRepo.getConfirmBookingCount(
+      id,
+      client,
+    );
 
-        if (confirmedBookings > 0) {
-            throw new AppError( "Cannot delete event with confirmed bookings",400);
-        }
-
-        const result = await eventRepo.deleteEvent(id, client);
-
-        await client.query("COMMIT");
-        return result;
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-    } finally {
-        client.release();
+    if (confirmedBookings > 0) {
+      throw new AppError("Cannot delete event with confirmed bookings", 400);
     }
+
+    const result = await eventRepo.deleteEvent(id, client);
+
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const eventService = {
-    createEventIntoDb, getAllEventsFromDb, getEventById, checkEventOwner, updateEventIntoDb, deleteEvent
-}
+  createEventIntoDb,
+  getAllEventsFromDb,
+  getEventById,
+  checkEventOwner,
+  updateEventIntoDb,
+  deleteEvent,
+};
