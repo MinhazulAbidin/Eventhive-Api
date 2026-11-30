@@ -37,7 +37,6 @@ export const globalError: ErrorRequestHandler = (
             }
         });
     }
-
     return apiResponse(res, {
         success: false,
         statusCode: 500,
