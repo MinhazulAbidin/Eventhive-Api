@@ -48,7 +48,7 @@ const loginUser = async (email: string, password: string) => {
     typeof email !== "string" ||
     !email.trim() ||
     typeof password !== "string" ||
-    !password 
+    !password
   ) {
     throw new AppError("Request body is required", 400);
   }
@@ -75,8 +75,7 @@ const loginUser = async (email: string, password: string) => {
   }
 
   const tokenPayload = { id: user.id, role: user.role };
-  const genarateTokentoken = jwtHelpers.tokenGenerate(tokenPayload);
-  const token = `Bearer ${genarateTokentoken}`;
+  const token = jwtHelpers.tokenGenerate(tokenPayload);
 
   return {
     token,
