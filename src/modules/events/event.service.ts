@@ -7,6 +7,55 @@ const createEventIntoDb = async (
   payload: ICreateEvent,
   organizerId: number,
 ) => {
+  if (!payload || typeof payload !== "object") {
+    throw new AppError("Invalid event data", 400);
+  }
+  const requiredFields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ] as const;
+
+  for (const field of requiredFields) {
+    if (
+      payload[field] === undefined ||
+      payload[field] === null ||
+      payload[field] === ""
+    ) {
+      throw new AppError(`${field} is required`, 400);
+    }
+  }
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  if (
+    typeof title !== "string" ||
+    typeof description !== "string" ||
+    typeof category !== "string" ||
+    typeof location !== "string" ||
+    !title.trim() ||
+    !description.trim() ||
+    !category.trim() ||
+    !location.trim()
+  ) {
+    throw new AppError("Event text fields must be valid strings", 400);
+  }
+
+  if (!Number.isInteger(total_seats) || total_seats <= 0) {
+    throw new AppError("Total seats must be a positive integer", 400);
+  }
+
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+    throw new AppError("Price cannot be negative", 400);
+  }
+
+  if (typeof date !== "string" || Number.isNaN(Date.parse(date))) {
+    throw new AppError("Invalid event date", 400);
+  }
   const result = await eventRepo.createEvent(payload, organizerId);
   return result;
 };
@@ -69,7 +118,7 @@ const updateEventIntoDb = async (
     await client.query("BEGIN");
 
     let availableSeats: number | undefined;
-    
+
     if (payload.price !== undefined) {
       if (!Number.isFinite(payload.price) || payload.price < 0) {
         throw new AppError("Price cannot be negative", 400);
